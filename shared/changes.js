@@ -1,4 +1,5 @@
 import { normalizeFiles, safePath } from './project.js';
+import { reconcileSprintFile } from './sprints.js';
 
 export function getChanges(project) {
   const originals = new Map(
@@ -43,5 +44,8 @@ export function restoreFile(project, path) {
   const original = project.baseline.files.find((f) => f.path === path);
   return original
     ? putFile(project, original)
-    : { ...project, files: checkedFiles(project.files.filter((f) => f.path !== path)) };
+    : reconcileSprintFile({
+        ...project,
+        files: checkedFiles(project.files.filter((f) => f.path !== path)),
+      });
 }
