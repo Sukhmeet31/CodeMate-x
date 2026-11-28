@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import { inflateRawSync } from 'node:zlib';
 import { createProject } from '../shared/project.js';
 import { putFile } from '../shared/changes.js';
+import { startSprint, finishSprint } from '../shared/sprints.js';
 import { sourceArchive, rescueReport, exportName } from '../shared/export.js';
 
 // Independent ZIP reader: inspect stored headers and decompress with Node zlib,
@@ -109,4 +110,31 @@ test('report titles and source evidence preserve literal strikethrough-like text
   const report = rescueReport(p);
   assert.ok(report.includes('\\~\\~Keep this\\~\\~'));
   assert.ok(report.includes('\\~\\~keep this call\\~\\~'));
+});
+
+test('report includes sprint context and checkpoint names without embedding checkpoint source', () => {
+  let p = createProject({
+    name: 'Focus',
+    files: [{ path: 'app.js', content: 'const CHECKPOINT_SOURCE_ONLY = true;' }],
+  });
+  p = startSprint(
+    p,
+    { goal: 'Save progress', minutes: 15, checkpointName: 'Before saving' },
+    '2026-11-12T01:00:00Z',
+  );
+  let report = rescueReport(p, '2026-11-12T01:01:00Z');
+  assert.match(report, /Active sprint/);
+  assert.match(report, /Save progress/);
+  assert.match(report, /Before saving/);
+  assert.ok(!report.includes('CHECKPOINT_SOURCE_ONLY'));
+  p = finishSprint(
+    p,
+    { summary: 'Saved a draft', nextStep: 'Verify reload', outcome: 'continue' },
+    '2026-11-12T01:02:00Z',
+  );
+  report = rescueReport(p);
+  assert.match(report, /Saved a draft/);
+  assert.match(report, /Verify reload/);
+  assert.match(report, /continue/);
+  assert.ok(!report.includes('CHECKPOINT_SOURCE_ONLY'));
 });

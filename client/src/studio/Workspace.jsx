@@ -19,6 +19,8 @@ import { Empty, Dialog, Tag } from './ui';
 import { request, download } from './api';
 import { normalizeFiles, byteLength, LIMITS } from '../../../shared/project.js';
 import { getChanges } from '../../../shared/changes.js';
+import { setSprintFile } from '../../../shared/sprints.js';
+import SprintClock from './SprintClock';
 const CodeEditor = lazy(() => import('./CodeEditor'));
 
 function Assistant({ file, mission, health, onSettings, readOnly }) {
@@ -172,6 +174,7 @@ export default function Workspace({
   health,
   onSettings,
   onChanges,
+  onSprint,
   readOnly,
   fontSize,
 }) {
@@ -239,8 +242,9 @@ export default function Workspace({
       const next = normalizeFiles([...project.files, { path: newPath.trim(), content: '' }]);
       if (next.files.length !== project.files.length + 1)
         throw new Error('Choose a supported source filename, such as src/example.js or README.md.');
-      onChange((p) => ({ ...p, files: next.files }), `Created ${newPath.trim()}`);
-      setFilePath(newPath.trim());
+      const path = newPath.trim().replaceAll('\\', '/');
+      onChange((p) => setSprintFile({ ...p, files: next.files }, path), `Created ${path}`);
+      setFilePath(path);
       setShowNew(false);
       setNewPath('');
       setNewError('');
@@ -271,6 +275,15 @@ export default function Workspace({
           </button>
         </div>
       </div>
+      {project.sprints.active && (
+        <div className="editor-sprint">
+          <strong>{project.sprints.active.goal}</strong>
+          <SprintClock sprint={project.sprints.active} />
+          <button className="button secondary compact" onClick={onSprint}>
+            Open sprint
+          </button>
+        </div>
+      )}
       <div className="workspace-mission">
         <span>
           <FlagIcon /> Working on

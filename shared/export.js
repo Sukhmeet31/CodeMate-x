@@ -114,5 +114,34 @@ export function rescueReport(project, now = new Date().toISOString()) {
       '',
     );
   }
+  const { active, history } = p.sprints;
+  if (active || history.length || p.checkpoints.length) {
+    lines.push('## Rescue sprints and checkpoints', '');
+    if (active)
+      lines.push(
+        `- Active sprint: ${literal(active.goal)} (${active.status}, ${active.minutes} minutes)`,
+        '',
+      );
+    for (const checkpoint of p.checkpoints)
+      lines.push(
+        `- Checkpoint: ${literal(checkpoint.name)} (${checkpoint.files.length} source files)`,
+        '',
+      );
+    for (const sprint of history) {
+      lines.push(
+        `### ${literal(sprint.goal)}`,
+        '',
+        `Outcome: ${sprint.outcome === 'complete' ? 'Goal reached' : 'More work planned (continue)'}`,
+        '',
+        `Checkpoint: ${literal(sprint.checkpointName)}`,
+        '',
+        'What changed:',
+        '',
+        codeBlock(sprint.summary),
+        '',
+      );
+      if (sprint.nextStep) lines.push('Next step:', '', codeBlock(sprint.nextStep), '');
+    }
+  }
   return lines.join('\n');
 }

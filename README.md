@@ -19,7 +19,11 @@ npm run dev
 
 Open http://127.0.0.1:5173. The local Express API runs at http://127.0.0.1:5000; Vite proxies `/api` requests to it. Keep these ports available. Stop both processes with Ctrl+C.
 
-## What works in v0.2
+## What works in v0.3
+
+- Project desk with mission progress, the next sprint or mission, changed-file shortcuts, and a searchable quick switcher (Ctrl/Cmd+K).
+- Browser-local Rescue Sprints with a 15- or 30-minute timer, pause and resume, session notes, and a next-step prompt on the desk.
+- Up to five named source checkpoints per project. Restoring saves a separate recovery copy. Workspace backups preserve checkpoints, recovery, and sprint history. These features need no AI key or paid backend.
 
 - Public GitHub repository import (default branch, pinned to the fetched commit) and local folder import.
 - An explicitly labeled sample habit tracker to explore the workflow.

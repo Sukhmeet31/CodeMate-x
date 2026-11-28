@@ -62,8 +62,8 @@ export default function Settings({
           <h2>Your workspace, backed up.</h2>
           <p>
             Projects and notes are stored in this browser’s IndexedDB. Clearing browser data removes
-            them. Backups include original snapshots, edits and mission notes. Keep a backup to move
-            to another browser or device.
+            them. Backups include source, checkpoints, sprints and notes. Keep a backup to move to
+            another browser or device.
           </p>
           <div className="settings-stat">
             <strong>{workspace.projects.length}</strong>
@@ -202,7 +202,7 @@ export default function Settings({
             <span>const</span> nextChapter = <em>'keep building';</em>
           </div>
           <p className="field-help">
-            v0.2 · Source assessment does not execute build or test commands.
+            v0.3 · Source assessment does not execute build or test commands.
           </p>
         </section>
       </div>

@@ -8,7 +8,6 @@ import {
   Plus,
   Search,
   ChevronRight,
-  ArrowUpRight,
   PanelLeftClose,
   Menu,
   X,
@@ -18,9 +17,13 @@ import {
   FolderGit2,
   Sparkles,
   GitCompareArrows,
+  Timer,
 } from 'lucide-react';
 import { useWorkspace } from './useWorkspace';
-import Overview from './Overview';
+import Overview from './ProjectDesk';
+import Sprints from './Sprints';
+import QuickSwitch from './QuickSwitch';
+import './desk.css';
 import Plan from './Plan';
 import Workspace from './Workspace';
 import Changes from './Changes';
@@ -31,10 +34,12 @@ import { sampleProject } from './sample';
 import { request, timeLabel } from './api';
 import { rescanProject } from '../../../shared/project.js';
 import { getChanges } from '../../../shared/changes.js';
+import { setSprintFile } from '../../../shared/sprints.js';
 
 const navigation = [
   ['overview', 'Overview', LayoutDashboard],
   ['plan', 'Rescue plan', Flag],
+  ['sprints', 'Rescue sprints', Timer],
   ['workspace', 'Workspace', Code2],
   ['changes', 'Changes & export', GitCompareArrows],
   ['activity', 'Activity', Activity],
@@ -45,7 +50,7 @@ export default function RescueStudio() {
   const [view, setView] = useState('overview');
   const [sidebar, setSidebar] = useState(false);
   const [importing, setImporting] = useState(false);
-  const [search, setSearch] = useState('');
+  const [switching, setSwitching] = useState(false);
   const [filePath, setFilePath] = useState('');
   const [missionId, setMissionId] = useState('');
   const [health, setHealth] = useState(null);
@@ -68,6 +73,17 @@ export default function RescueStudio() {
   useEffect(() => {
     refreshHealth();
   }, []);
+  useEffect(() => {
+    function shortcut(event) {
+      if (!ready || importing || document.querySelector('dialog[open]')) return;
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 'k' && !event.repeat) {
+        event.preventDefault();
+        setSwitching(true);
+      }
+    }
+    window.addEventListener('keydown', shortcut);
+    return () => window.removeEventListener('keydown', shortcut);
+  }, [ready, importing]);
   useEffect(() => {
     if (!notice) return;
     const timer = setTimeout(() => setNotice(''), 4500);
@@ -128,6 +144,9 @@ export default function RescueStudio() {
   function openWorkspace(path, mission) {
     setFilePath(path || '');
     setMissionId(mission || '');
+    if (path && project?.sprints.active && project.files.some((f) => f.path === path)) {
+      changeProject((p) => setSprintFile(p, path));
+    }
     navigate('workspace');
   }
   const events = workspace.projects
@@ -204,18 +223,6 @@ export default function RescueStudio() {
           )}
         </div>
         <div className="sidebar-bottom">
-          <div className="sidebar-tip">
-            <span className="tip-symbol">✳</span>
-            <h3>Still worth building.</h3>
-            <p>
-              Bring an unfinished idea.
-              <br />
-              Leave with a next step.
-            </p>
-            <button onClick={exploreSample} disabled={readOnly}>
-              Try a sample project <ArrowUpRight size={14} />
-            </button>
-          </div>
           <button
             className={`settings-nav ${view === 'settings' ? 'active' : ''}`}
             onClick={() => navigate('settings')}
@@ -223,7 +230,7 @@ export default function RescueStudio() {
             <SettingsIcon size={18} /> Workspace settings
           </button>
           <div className="sidebar-footer">
-            <span className="live-dot" /> LOCAL WORKSPACE <span>v0.2</span>
+            <span className="live-dot" /> LOCAL WORKSPACE <span>v0.3</span>
           </div>
         </div>
       </aside>
@@ -249,18 +256,16 @@ export default function RescueStudio() {
             </strong>
           </div>
           <div className="topbar-actions">
-            <label className="global-search">
-              <Search size={15} />
-              <input
-                aria-label="Search projects"
-                placeholder="Find a project…"
-                value={search}
-                onChange={(e) => {
-                  setSearch(e.target.value);
-                  setView('overview');
-                }}
-              />
-            </label>
+            <button
+              className="quick-trigger"
+              aria-label="Quick switch"
+              onClick={() => setSwitching(true)}
+              disabled={!ready}
+            >
+              <Search size={16} />
+              <span>Quick switch</span>
+              <kbd>Ctrl K</kbd>
+            </button>
             <div className={`save-status ${saveState === 'error' ? 'error' : ''}`} role="status">
               {saveState === 'saving' || saveState === 'loading' ? (
                 <LoaderCircle size={14} className="spin" />
@@ -323,7 +328,6 @@ export default function RescueStudio() {
                 <Overview
                   projects={workspace.projects}
                   activeProject={project}
-                  search={search}
                   onImport={() => setImporting(true)}
                   onSample={exploreSample}
                   onOpen={openProject}
@@ -345,12 +349,31 @@ export default function RescueStudio() {
                   readOnly={readOnly}
                 />
               )}
+              {view === 'sprints' && (
+                <Sprints
+                  key={project?.id}
+                  project={project}
+                  readOnly={readOnly}
+                  onChange={changeProject}
+                  onWorkspace={openWorkspace}
+                  onImport={() => setImporting(true)}
+                />
+              )}
               {view === 'workspace' && (
                 <Workspace
                   key={project?.id}
                   project={project}
-                  filePath={filePath}
-                  setFilePath={setFilePath}
+                  filePath={
+                    readOnly
+                      ? filePath || project?.sprints.active?.filePath
+                      : project?.sprints.active?.filePath || filePath
+                  }
+                  setFilePath={(path) => {
+                    setFilePath(path);
+                    if (project?.sprints.active && project.files.some((f) => f.path === path))
+                      changeProject((p) => setSprintFile(p, path));
+                  }}
+                  onSprint={() => navigate('sprints')}
                   missionId={missionId}
                   setMissionId={setMissionId}
                   onChange={changeProject}
@@ -464,6 +487,18 @@ export default function RescueStudio() {
           )}
         </main>
       </div>
+      {switching && (
+        <QuickSwitch
+          navigation={[...navigation, ['settings', 'Workspace settings', SettingsIcon]]}
+          projects={workspace.projects}
+          onNavigate={navigate}
+          onOpen={openProject}
+          onImport={() => setImporting(true)}
+          onSample={exploreSample}
+          readOnly={readOnly}
+          onClose={() => setSwitching(false)}
+        />
+      )}
       {importing && <ImportDialog onClose={() => setImporting(false)} onImport={addProject} />}
       {notice && (
         <div className="toast" role="status">
