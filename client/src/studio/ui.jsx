@@ -7,6 +7,7 @@ export function Dialog({ title, children, onClose, busy = false, wide = false })
     const previous = document.activeElement;
     const dialog = ref.current;
     dialog.showModal();
+    dialog.querySelector('[data-initial-focus]')?.focus();
     return () => {
       dialog.close();
       previous?.focus();

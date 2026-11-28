@@ -42,7 +42,7 @@ export default function QuickSwitch({
         }}
       >
         <input
-          autoFocus
+          data-initial-focus
           aria-label="Search projects and actions"
           className="text-input"
           placeholder="Search projects and actions…"
