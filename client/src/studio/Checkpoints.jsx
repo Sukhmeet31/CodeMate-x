@@ -32,6 +32,7 @@ export default function Checkpoints({ project, onChange, readOnly }) {
         recover: () => restoreRecovery(project),
       };
       const next = actions[action]();
+      if (next === project) return;
       const messages = {
         create: 'Saved checkpoint',
         rename: 'Renamed checkpoint',
@@ -48,6 +49,7 @@ export default function Checkpoints({ project, onChange, readOnly }) {
   const restoring = dialog?.action === 'restore' || dialog?.action === 'recover';
   const naming = dialog?.action === 'create' || dialog?.action === 'rename';
   const delta = restoring ? sourceDelta(project.files, dialog.item.files) : null;
+  const identical = delta && delta.modified + delta.added + delta.removed === 0;
   const label = {
     create: 'Save checkpoint',
     rename: 'Rename checkpoint',
@@ -147,8 +149,11 @@ export default function Checkpoints({ project, onChange, readOnly }) {
                   {delta.modified} files replaced · {delta.added} restored · {delta.removed} removed
                 </p>
                 <p>
-                  Only source files will be replaced. Your current source will become the recovery
-                  copy.
+                  {identical
+                    ? 'This checkpoint matches your current source.'
+                    : project.recovery
+                      ? 'Your current source will replace the existing recovery copy.'
+                      : 'Your current source will become the recovery copy.'}
                 </p>
               </>
             )}
@@ -166,7 +171,7 @@ export default function Checkpoints({ project, onChange, readOnly }) {
               <button type="button" className="button secondary" onClick={() => setDialog(null)}>
                 Cancel
               </button>
-              <button className="button primary" disabled={readOnly}>
+              <button className="button primary" disabled={readOnly || identical}>
                 {label[dialog.action]}
               </button>
             </div>

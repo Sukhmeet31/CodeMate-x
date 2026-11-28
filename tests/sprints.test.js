@@ -170,6 +170,16 @@ test('legacy backup migration adds empty session state without discarding existi
   assert.equal(restored.missions[0].note, 'Old notes');
 });
 
+test('restoring an identical checkpoint preserves the existing recovery copy', () => {
+  const p = start(make());
+  const id = p.checkpoints[0].id;
+  const edited = putFile(p, { path: 'app.js', content: 'Work to recover' });
+  const restored = restoreCheckpoint(edited, id, at(20));
+  const unchanged = restoreCheckpoint(restored, id, at(30));
+  assert.deepEqual(unchanged.recovery, restored.recovery);
+  assert.deepEqual(restoreRecovery(unchanged, at(40)).files, edited.files);
+});
+
 test('removing an added file from Changes keeps an active sprint reloadable', () => {
   let p = start(make());
   p = setSprintFile(putFile(p, { path: 'later.js', content: 'new' }), 'later.js');

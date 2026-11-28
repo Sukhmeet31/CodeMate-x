@@ -65,6 +65,8 @@ export function deleteCheckpoint(project, id) {
 
 function restoreSnapshot(project, target, now) {
   const files = checkpointFiles(target.files, project.baseline);
+  const { modified, added, removed } = sourceDelta(project.files, files);
+  if (modified + added + removed === 0) return project;
   const recovery = capture(
     project,
     `Before restoring ${target.name}`.slice(0, SPRINT_LIMITS.name),
